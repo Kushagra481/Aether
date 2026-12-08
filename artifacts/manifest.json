@@ -1,0 +1,84 @@
+{
+  "created_unix": 1796750948,
+  "source": {
+    "gdis": "pend-gdis-1960-2018-disasterlocations.csv",
+    "sensors": null
+  },
+  "graph": {
+    "events": 5629,
+    "cascade_pairs": 1822,
+    "chains": 583,
+    "events_in_chains": 1970,
+    "chain_sizes": {
+      "2": 335,
+      "3": 124,
+      "4": 36,
+      "5": 34,
+      "6": 15,
+      "7": 6,
+      "8": 7,
+      "9": 3,
+      "10": 3,
+      "11": 5,
+      "12": 2,
+      "13": 2,
+      "14": 1,
+      "15": 2,
+      "16": 1,
+      "20": 1,
+      "21": 1,
+      "24": 1,
+      "29": 1,
+      "31": 1,
+      "34": 1,
+      "45": 1
+    },
+    "relations": {
+      "EnhancingRelation": 1078,
+      "CausalRelation": 674,
+      "HomologyRelation": 70
+    }
+  },
+  "tgnn_metrics": {
+    "split_year": 2007,
+    "val_year": 2000,
+    "best_epoch": 136,
+    "threshold_from_val": 0.14,
+    "train": {
+      "n": 796,
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "roc_auc": 1.0,
+      "avg_precision": 1.0
+    },
+    "val": {
+      "n": 1116,
+      "accuracy": 0.5251,
+      "precision": 0.5161,
+      "recall": 0.8065,
+      "f1": 0.6294,
+      "roc_auc": 0.5349,
+      "avg_precision": 0.5373
+    },
+    "test": {
+      "n": 1732,
+      "accuracy": 0.5202,
+      "precision": 0.5134,
+      "recall": 0.7748,
+      "f1": 0.6176,
+      "roc_auc": 0.5489,
+      "avg_precision": 0.5404
+    }
+  },
+  "iim": {
+    "tau": 10.0,
+    "top_k": 200,
+    "row_scale": 1.2,
+    "alpha": 0.85,
+    "steps": 30
+  },
+  "fire": null,
+  "seconds": 57.9
+}

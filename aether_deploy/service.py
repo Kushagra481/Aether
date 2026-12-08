@@ -245,7 +245,7 @@ def iim_simulate(req: IIMRequest):
 def fire_alert(req: FireRequest):
     m = models()
     if m.fire is None:
-        raise HTTPException(503, "fire model not trained (train with --sensors)")
+        raise HTTPException(503, "fire alert model is not deployed: no sensor data (sensor_data.xlsx) was provided for training. Retrain with --sensors to enable it.")
     return {"results": m.fire.alert([r.model_dump() for r in req.readings])}
 
 
@@ -322,4 +322,5 @@ a{{color:#1565c0}}code{{background:#eef2f5;padding:1px 5px;border-radius:4px}}.w
 <li><a href="./docs">API docs</a>: <code>/cascade/score</code>, <code>/cascade/predict</code>, <code>/iim/simulate</code>, <code>/fire/alert</code></li>
 <li><a href="./viz/cascade.rrd">Download the recording</a> (<code>rerun aether_cascade.rrd</code>)</li>
 <li><a href="./health">Health &amp; model metrics</a></li>
+{"" if m.fire else "<li><code>/fire/alert</code> is disabled: the Isolation Forest needs sensor data that wasn't provided.</li>"}
 </ul></body></html>"""
