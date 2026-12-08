@@ -1,0 +1,12 @@
+# Serving: API + Rerun visualisation (no PyTorch needed at inference time).
+# Keep scikit-learn on the same version you trained with: the Isolation
+# Forest is pickled with joblib.
+numpy>=2.0
+pandas>=2.2
+scipy>=1.13
+scikit-learn==1.9.1
+joblib>=1.4
+openpyxl>=3.1
+fastapi>=0.115
+uvicorn[standard]>=0.30
+rerun-sdk==0.45.0
