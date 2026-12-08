@@ -286,13 +286,45 @@ def log_iim(events: pd.DataFrame, iim: IIMBundle, source: str, steps=30, top_n=2
     return hist
 
 
-def blueprint() -> rrb.Blueprint:
+def _globe_view(spin=0.0):
+    return rrb.Spatial3DView(
+        name="Globe — cascades, TGNN links, IIM spikes",
+        origin="/globe",
+        background=[8, 12, 18],
+        line_grid=rrb.LineGrid3D(visible=False),
+        eye_controls=rrb.EyeControls3D(kind="Orbital", position=[0.9, -2.4, 1.3], look_target=[0, 0, 0], eye_up=[0, 0, 1], spin_speed=spin),
+    )
+
+
+def _cube_view(spin=0.0):
+    return rrb.Spatial3DView(
+        name="Space-time cube (lon × lat × year)",
+        origin="/cube",
+        background=[8, 12, 18],
+        line_grid=rrb.LineGrid3D(visible=False),
+        eye_controls=rrb.EyeControls3D(kind="Orbital", position=[-22, -30, 22], look_target=[0, 0, 6], eye_up=[0, 0, 1], spin_speed=spin),
+    )
+
+
+def blueprint(layout: str = "explore") -> rrb.Blueprint:
+    """`explore`: tabs + charts + about (default). `showcase`: globe and cube side by
+    side with slow camera spin, side panels collapsed — used for demo recordings."""
+    if layout == "showcase":
+        return rrb.Blueprint(
+            rrb.Vertical(
+                rrb.Horizontal(_globe_view(spin=0.12), _cube_view(spin=0.08)),
+                rrb.Horizontal(
+                    rrb.TimeSeriesView(name="Events & cascade links per year", origin="/stats/per_year"),
+                    rrb.TimeSeriesView(name="IIM inoperability", origin="/stats/iim"),
+                ),
+                row_shares=[3, 1],
+            ),
+            rrb.TimePanel(state="collapsed", fps=4),
+            collapse_panels=True,
+        )
     return rrb.Blueprint(
         rrb.Horizontal(
-            rrb.Tabs(
-                rrb.Spatial3DView(name="Globe — cascades, TGNN links, IIM spikes", origin="/globe", background=[8, 12, 18], line_grid=rrb.LineGrid3D(visible=False)),
-                rrb.Spatial3DView(name="Space-time cube (lon × lat × year)", origin="/cube", background=[8, 12, 18], line_grid=rrb.LineGrid3D(visible=False)),
-            ),
+            rrb.Tabs(_globe_view(), _cube_view()),
             rrb.Vertical(
                 rrb.TimeSeriesView(name="Events & cascade links per year", origin="/stats/per_year"),
                 rrb.TimeSeriesView(name="IIM inoperability", origin="/stats/iim"),
@@ -301,7 +333,7 @@ def blueprint() -> rrb.Blueprint:
             ),
             column_shares=[3, 1],
         ),
-        rrb.TimePanel(state="expanded"),
+        rrb.TimePanel(state="expanded", fps=4),
         collapse_panels=False,
     )
 
@@ -314,6 +346,7 @@ def build_recording(
     year_range=(None, None),
     spawn=False,
     serve=False,
+    layout="explore",
 ):
     artifacts = Path(artifacts)
     events = pd.read_csv(artifacts / "graph" / "events.csv", dtype={"disasterno": str})
@@ -328,7 +361,7 @@ def build_recording(
     if serve:
         uri = rr.serve_grpc()
         rr.serve_web_viewer(connect_to=uri, open_browser=False)
-    rr.send_blueprint(blueprint())
+    rr.send_blueprint(blueprint(layout))
 
     log_static_scene(events)
     pairs = log_cascades(events, pairs, chains, tgnn)
@@ -373,7 +406,7 @@ TGNN held-out test (future years): ROC-AUC {m.get('roc_auc', 'n/a')}, F1 {m.get(
     )
 
     if rrd_path:
-        rr.save(str(rrd_path), default_blueprint=blueprint())
+        rr.save(str(rrd_path), default_blueprint=blueprint(layout))
     return {"iim_source": iim_source, "predict_source": predict_source}
 
 
@@ -387,10 +420,11 @@ def main(argv=None):
     ap.add_argument("--predict-source", help="disasterno for TGNN predicted links (default: start of largest chain)")
     ap.add_argument("--year-from", type=int)
     ap.add_argument("--year-to", type=int)
+    ap.add_argument("--layout", choices=["explore", "showcase"], default="explore", help="showcase = side-by-side spinning views for demos")
     a = ap.parse_args(argv)
     if not (a.save or a.spawn or a.serve):
         a.save = "aether_cascade.rrd"
-    info = build_recording(Path(a.artifacts), a.save and Path(a.save), a.iim_source, a.predict_source, (a.year_from, a.year_to), a.spawn, a.serve)
+    info = build_recording(Path(a.artifacts), a.save and Path(a.save), a.iim_source, a.predict_source, (a.year_from, a.year_to), a.spawn, a.serve, a.layout)
     print(json.dumps(info))
     if a.save:
         print(f"saved {a.save}  — open with:  rerun {a.save}")

@@ -74,11 +74,17 @@ curl -o cascade.rrd 'localhost:8000/viz/cascade.rrd?iim_source=2015-0255'
 
 ## 3. The 3D cascade view (Rerun)
 
+![Rerun 3D cascade viewer](docs/media/aether_cascade_demo.gif)
+
+*Demo recording on synthetic GDIS-format data ([MP4](docs/media/aether_cascade_demo.mp4)). The `year` timeline plays 1960–2018, then the `iim_step` timeline plays the IIM spread. Re-record it on your trained bundle with `--layout showcase`.*
+
 ```bash
 python -m aether_deploy.viz_rerun --artifacts artifacts --spawn
 ```
 
 That opens the native viewer. Use `--save x.rrd` to write a file instead, or `--serve` to host the web viewer on :9090.
+
+`--layout showcase` puts the globe and cube side by side with a slow camera spin, which suits recordings.
 
 `--predict-source <disasterno>` picks which event's TGNN follow-on links to draw. `--iim-source <disasterno>` picks the IIM run. Both default to sensible choices.
 
