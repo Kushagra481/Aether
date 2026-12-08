@@ -31,6 +31,7 @@ def main(argv=None):
     ap.add_argument("--out", default="artifacts")
     ap.add_argument("--country", default=None, help="optional ISO3 filter, e.g. CHN")
     ap.add_argument("--epochs", type=int, default=300)
+    ap.add_argument("--arch", choices=["features", "id"], default="features", help="TGNN: inductive node features (default) or the notebook's per-event embeddings")
     ap.add_argument("--synthetic", action="store_true", help="smoke test on generated data")
     args = ap.parse_args(argv)
 
@@ -66,9 +67,11 @@ def main(argv=None):
     (gdir / "chains.json").write_text(json.dumps(chains))
 
     print("[2/4] Training TGNN cascade link predictor")
-    bundle, extra = train_tgnn(events, pairs, epochs=args.epochs)
+    bundle, extra = train_tgnn(events, pairs, arch=args.arch, epochs=args.epochs)
     bundle.save(out / "tgnn", torch_state=extra["torch_state"])
     print("       test metrics:", json.dumps(bundle.metrics["test"]))
+    if "test_hard_negatives_only" in bundle.metrics:
+        print("       test (hard negatives only):", json.dumps(bundle.metrics["test_hard_negatives_only"]))
 
     print("[3/4] Building IIM adjacency")
     iim = build_iim(events)

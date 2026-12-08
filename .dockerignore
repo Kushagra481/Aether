@@ -1,8 +1,7 @@
-.git
-*.ipynb
-*.ino
-*.cc
-data/
-tests/
+# Allowlist: the image only needs the service package and the trained bundle.
+*
+!Dockerfile
+!requirements.txt
+!aether_deploy/
+!artifacts/
 **/__pycache__
-*.rrd

@@ -1,4 +1,4 @@
-"""Dynamic Inoperability Input-Output Model (Final_stuff.ipynb IIM cells 1-5).
+"""Dynamic Inoperability Input-Output Model (ml/Final_stuff.ipynb IIM cells 1-5).
 
 A[i, j] = 0.1*same_country + 0.1*same_type + 0.2*exp(-|dt|/TAU), top-K pruned
 per row, row-normalised and scaled by ROW_SCALE (1.2 in the notebook code).

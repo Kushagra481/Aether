@@ -53,21 +53,58 @@ def test_vectorised_cascades_match_notebook_loop():
     assert set(zip(pairs["src"], pairs["dst"])) == _notebook_cascades(events)
 
 
-def test_numpy_forward_matches_torch(artifacts):
+def test_numpy_forward_matches_torch_features(artifacts):
     torch = pytest.importorskip("torch")
-    from aether_deploy.tgnn import TGNNBundle, build_torch_model
+    from aether_deploy.tgnn import TGNNBundle, build_feature_model
 
     b = TGNNBundle.load(artifacts / "tgnn")
-    m = build_torch_model(len(b.node_ids), len(b.relations))
+    assert b.arch == "features"
+    m = build_feature_model(b.nodes, len(b.relations))
     m.load_state_dict(torch.load(artifacts / "tgnn" / "model.pt"))
     m.eval()
     rng = np.random.default_rng(0)
     s, d = rng.integers(0, len(b.node_ids), 50), rng.integers(0, len(b.node_ids), 50)
     r = rng.integers(0, len(b.relations), 50)
     t = rng.normal(size=50).astype(np.float32)
+    e = b.nodes.edge(s, d)
+    with torch.no_grad():
+        ref = torch.sigmoid(m(torch.tensor(s), torch.tensor(d), torch.tensor(t), torch.tensor(r), torch.tensor(e))).numpy()
+    assert np.allclose(b.net.proba(s, d, t, r, e), ref, atol=1e-5)
+    # bundle.score goes through the same path
+    ids = [b.node_ids[i] for i in s[:5]], [b.node_ids[i] for i in d[:5]]
+    assert b.score(*ids, ["CausalRelation"] * 5).shape == (5,)
+
+
+def test_numpy_forward_matches_torch_id_arch(tmp_path):
+    torch = pytest.importorskip("torch")
+    from aether_deploy.tgnn import NumpyTGNN, build_torch_model
+
+    m = build_torch_model(40, 12).eval()
+    net = NumpyTGNN({k: v.numpy() for k, v in m.state_dict().items()}, 16)
+    assert net.arch == "id"
+    rng = np.random.default_rng(1)
+    s, d, r = rng.integers(0, 40, 20), rng.integers(0, 40, 20), rng.integers(0, 12, 20)
+    t = rng.normal(size=20).astype(np.float32)
     with torch.no_grad():
         ref = torch.sigmoid(m(torch.tensor(s), torch.tensor(d), torch.tensor(t), torch.tensor(r))).numpy()
-    assert np.allclose(b.net.proba(s, d, t, r), ref, atol=1e-5)
+    assert np.allclose(net.proba(s, d, t, r), ref, atol=1e-5)
+
+
+def test_hard_negatives_are_near_and_not_cascades():
+    from aether_deploy.tgnn import hard_negative_pairs
+
+    df = make_gdis(n_events=300, seed=7)
+    df.columns = [c.lower() for c in df.columns]
+    events = gdis.build_events(df)
+    pairs = gdis.detect_cascades(events)
+    real = set(zip(pairs["src"], pairs["dst"]))
+    hard = hard_negative_pairs(events, real)
+    ev = events.set_index("disasterno")
+    assert hard and not (set(hard) & real)
+    for a, b in hard[:200]:
+        ra, rb = ev.loc[a], ev.loc[b]
+        assert 0 <= rb.year - ra.year <= 3
+        assert gdis.haversine(ra.latitude, ra.longitude, rb.latitude, rb.longitude) <= 500
 
 
 def test_iim_matches_dense_notebook_formula(artifacts):
@@ -160,3 +197,25 @@ def test_export_from_notebook_objects(tmp_path):
     m = Models(tmp_path)
     prob = m.tgnn.score([nodes[0]], [nodes[1]], ["CausalRelation"])
     assert prob.shape == (1,) and m.fire is None
+
+
+def test_landing_and_viewer_routes(artifacts, monkeypatch, tmp_path):
+    (tmp_path / "wv").mkdir()
+    (tmp_path / "wv" / "index.js").write_text("export class WebViewer {}")
+    monkeypatch.setenv("AETHER_ARTIFACTS", str(artifacts))
+    monkeypatch.setenv("AETHER_WEB_VIEWER_DIR", str(tmp_path / "wv"))
+    monkeypatch.setenv("AETHER_RRD_CACHE", str(tmp_path / "cache"))
+    import aether_deploy.service as svc
+
+    importlib.reload(svc)
+    from fastapi.testclient import TestClient
+
+    c = TestClient(svc.app)
+    assert "synthetic" in c.get("/").text
+    v = c.get("/viewer", params={"year_from": 1990})
+    assert v.status_code == 200 and "./viz/cascade.rrd?year_from=1990" in v.text
+    assert c.get("/rerun-web-viewer/index.js").status_code == 200
+    a = c.get("/viz/cascade.rrd").content
+    assert c.get("/viz/cascade.rrd").content == a  # served from cache
+    assert len(list((tmp_path / "cache").glob("*.rrd"))) == 1
+    assert c.get("/viz/cascade.rrd", params={"iim_source": "nope"}).status_code == 404

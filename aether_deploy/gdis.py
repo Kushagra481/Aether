@@ -1,4 +1,4 @@
-"""GDIS loading + cascade detection, ported from Final_stuff.ipynb (cells 1-14).
+"""GDIS loading + cascade detection, ported from ml/Final_stuff.ipynb (cells 1-14).
 
 The rules are identical to the notebook (v3, year resolution):
   * same ISO3 country

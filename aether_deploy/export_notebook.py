@@ -1,4 +1,4 @@
-"""Export the models trained *inside* Final_stuff.ipynb into the deploy bundle.
+"""Export the models trained *inside* ml/Final_stuff.ipynb into the deploy bundle.
 
 Use this if you'd rather ship the exact weights from your Kaggle run instead
 of retraining with ``python -m aether_deploy.train``.

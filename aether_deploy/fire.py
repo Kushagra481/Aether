@@ -1,4 +1,4 @@
-"""Isolation Forest fire/gas alert model (Final_stuff.ipynb cells 41-48).
+"""Isolation Forest fire/gas alert model (ml/Final_stuff.ipynb cells 41-48).
 
 Same settings as the notebook: StandardScaler -> IsolationForest(200 trees),
 anomaly score = -score_samples, DANGER at the 80th percentile of training
