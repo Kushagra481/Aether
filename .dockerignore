@@ -1,0 +1,8 @@
+.git
+*.ipynb
+*.ino
+*.cc
+data/
+tests/
+**/__pycache__
+*.rrd
