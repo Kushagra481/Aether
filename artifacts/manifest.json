@@ -1,5 +1,5 @@
 {
-  "created_unix": 1796750948,
+  "created_unix": 1796753321,
   "source": {
     "gdis": "pend-gdis-1960-2018-disasterlocations.csv",
     "sensors": null
@@ -40,36 +40,64 @@
     }
   },
   "tgnn_metrics": {
+    "arch": "features",
     "split_year": 2007,
     "val_year": 2000,
-    "best_epoch": 136,
-    "threshold_from_val": 0.14,
+    "best_epoch": 61,
+    "threshold_from_val": 0.23,
     "train": {
       "n": 796,
-      "accuracy": 1.0,
-      "precision": 1.0,
-      "recall": 1.0,
-      "f1": 1.0,
-      "roc_auc": 1.0,
-      "avg_precision": 1.0
+      "accuracy": 0.9623,
+      "precision": 0.934,
+      "recall": 0.995,
+      "f1": 0.9635,
+      "roc_auc": 0.9849,
+      "avg_precision": 0.9778
+    },
+    "train_hard_negatives_only": {
+      "n": 597,
+      "accuracy": 0.9514,
+      "precision": 0.9362,
+      "recall": 0.995,
+      "f1": 0.9647,
+      "roc_auc": 0.97,
+      "avg_precision": 0.9779
     },
     "val": {
       "n": 1116,
-      "accuracy": 0.5251,
-      "precision": 0.5161,
-      "recall": 0.8065,
-      "f1": 0.6294,
-      "roc_auc": 0.5349,
-      "avg_precision": 0.5373
+      "accuracy": 0.9319,
+      "precision": 0.8925,
+      "recall": 0.9821,
+      "f1": 0.9352,
+      "roc_auc": 0.9639,
+      "avg_precision": 0.9459
+    },
+    "val_hard_negatives_only": {
+      "n": 837,
+      "accuracy": 0.9104,
+      "precision": 0.894,
+      "recall": 0.9821,
+      "f1": 0.936,
+      "roc_auc": 0.9283,
+      "avg_precision": 0.946
     },
     "test": {
       "n": 1732,
-      "accuracy": 0.5202,
-      "precision": 0.5134,
-      "recall": 0.7748,
-      "f1": 0.6176,
-      "roc_auc": 0.5489,
-      "avg_precision": 0.5404
+      "accuracy": 0.9209,
+      "precision": 0.8716,
+      "recall": 0.9873,
+      "f1": 0.9258,
+      "roc_auc": 0.9624,
+      "avg_precision": 0.9424
+    },
+    "test_hard_negatives_only": {
+      "n": 1299,
+      "accuracy": 0.8961,
+      "precision": 0.8733,
+      "recall": 0.9873,
+      "f1": 0.9268,
+      "roc_auc": 0.9253,
+      "avg_precision": 0.9426
     }
   },
   "iim": {
@@ -80,5 +108,5 @@
     "steps": 30
   },
   "fire": null,
-  "seconds": 57.9
+  "seconds": 7.2
 }

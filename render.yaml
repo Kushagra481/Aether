@@ -1,0 +1,13 @@
+# Render Blueprint for the live service (https://aether-cascades.onrender.com).
+# The service was created through the Render API with these settings; this file
+# lets you recreate it with "New > Blueprint" in the Render dashboard.
+services:
+  - type: web
+    name: aether-cascades
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
