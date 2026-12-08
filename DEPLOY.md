@@ -1,5 +1,9 @@
 # Deploying the Final_stuff.ipynb models
 
+**Live:** https://aether-cascades.onrender.com (Render free tier; it sleeps when idle, so the first request after a while takes about a minute). The 3D viewer is at [/viewer](https://aether-cascades.onrender.com/viewer) and the API docs at [/docs](https://aether-cascades.onrender.com/docs). Render redeploys on every push to the deployed branch.
+
+The committed `artifacts/` bundle was trained on GDIS 1960–2018. It has **no fire model**, because no sensor data was available; `/fire/alert` returns 503 until you retrain with `--sensors`.
+
 `aether_deploy/` turns the notebook into a deployable service:
 
 | Model | Notebook cells | What's served |
@@ -79,7 +83,7 @@ curl -o cascade.rrd 'localhost:8000/viz/cascade.rrd?iim_source=2015-0255'
 
 ![Rerun 3D cascade viewer](docs/media/aether_cascade_demo.gif)
 
-*Demo recording on synthetic GDIS-format data ([MP4](docs/media/aether_cascade_demo.mp4)). The `year` timeline plays 1960–2018, then the `iim_step` timeline plays the IIM spread. Re-record it on your trained bundle with `--layout showcase`.*
+*Recording on the GDIS 1960–2018 bundle in `artifacts/` ([MP4](docs/media/aether_cascade_demo.mp4)). The `year` timeline plays 1960–2018, then the `iim_step` timeline plays the IIM spread. Record your own with `--layout showcase`.*
 
 ```bash
 python -m aether_deploy.viz_rerun --artifacts artifacts --spawn
