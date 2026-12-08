@@ -1,16 +1,9 @@
 # docker compose up --build
-#   API          http://localhost:8000/docs
-#   3D viewer    http://localhost:9090/?url=rerun%2Bhttp%3A%2F%2Flocalhost%3A9876%2Fproxy
+#   landing page   http://localhost:8000/
+#   3D viewer      http://localhost:8000/viewer
+#   API docs       http://localhost:8000/docs
 services:
   api:
     build: .
     ports: ["8000:8000"]
-    restart: unless-stopped
-
-  viewer:
-    build: .
-    ports: ["9090:9090", "9876:9876"]
-    command: >
-      sh -c "python -m aether_deploy.viz_rerun --artifacts /app/artifacts --save /tmp/aether_cascade.rrd
-             && exec rerun --serve-web --bind 0.0.0.0 /tmp/aether_cascade.rrd"
     restart: unless-stopped

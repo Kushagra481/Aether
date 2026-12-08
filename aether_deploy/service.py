@@ -10,12 +10,17 @@ Endpoints
   POST /iim/simulate               IIM inoperability propagation from a source event
   POST /fire/alert                 Isolation Forest alert for one or more sensor readings
   GET  /viz/cascade.rrd            Rerun 3D recording of the cascade graph (+ optional IIM run)
+  GET  /viewer                     Rerun web viewer showing that recording (needs AETHER_WEB_VIEWER_DIR)
+  GET  /                           landing page
 """
 from __future__ import annotations
 
+import hashlib
 import json
+import mimetypes
 import os
-import tempfile
+import threading
+from urllib.parse import urlencode
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
@@ -23,7 +28,8 @@ from typing import Optional
 import numpy as np
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .fire import FireModel
@@ -32,6 +38,10 @@ from .iim import IIMBundle
 from .tgnn import TGNNBundle
 
 ART = Path(os.environ.get("AETHER_ARTIFACTS", "artifacts"))
+WEB_VIEWER_DIR = os.environ.get("AETHER_WEB_VIEWER_DIR")  # unpacked @rerun-io/web-viewer npm package
+RRD_CACHE = Path(os.environ.get("AETHER_RRD_CACHE", "/tmp/aether_rrd_cache"))
+_rrd_lock = threading.Lock()  # the Rerun SDK logs to a global recording stream
+mimetypes.add_type("application/wasm", ".wasm")
 
 
 class Models:
@@ -69,6 +79,8 @@ def models() -> Models:
 
 
 app = FastAPI(title="Aether cascade + fire-alert models", version="1.0.0")
+if WEB_VIEWER_DIR and Path(WEB_VIEWER_DIR).is_dir():
+    app.mount("/rerun-web-viewer", StaticFiles(directory=WEB_VIEWER_DIR), name="rerun-web-viewer")
 
 
 # ─────────────────────────────── schemas ───────────────────────────────
@@ -237,6 +249,26 @@ def fire_alert(req: FireRequest):
     return {"results": m.fire.alert([r.model_dump() for r in req.readings])}
 
 
+def rrd_file(iim_source=None, predict_source=None, year_from=None, year_to=None) -> Path:
+    """Build (or reuse) the Rerun recording for these parameters."""
+    from .viz_rerun import build_recording
+
+    params = {"iim": iim_source, "pred": predict_source, "y0": year_from, "y1": year_to}
+    key = hashlib.sha1(json.dumps(params, sort_keys=True).encode()).hexdigest()[:16]
+    out = RRD_CACHE / f"cascade_{key}.rrd"
+    with _rrd_lock:
+        if not out.exists():
+            m = models()
+            for name, dno in (("iim_source", iim_source), ("predict_source", predict_source)):
+                if dno is not None and dno not in m.ev.index:
+                    raise HTTPException(404, f"unknown {name} {dno!r}")
+            RRD_CACHE.mkdir(parents=True, exist_ok=True)
+            tmp = out.with_suffix(".tmp")
+            build_recording(ART, rrd_path=tmp, iim_source=iim_source, predict_source=predict_source, year_range=(year_from, year_to))
+            tmp.replace(out)
+    return out
+
+
 @app.get("/viz/cascade.rrd")
 def viz_rrd(
     iim_source: Optional[str] = Query(None, description="event to run the IIM propagation from"),
@@ -244,14 +276,50 @@ def viz_rrd(
     year_from: Optional[int] = None,
     year_to: Optional[int] = None,
 ):
-    from .viz_rerun import build_recording
+    path = rrd_file(iim_source, predict_source, year_from, year_to)
+    return FileResponse(path, media_type="application/octet-stream", filename="aether_cascade.rrd")
 
-    tmp = Path(tempfile.mkdtemp()) / "aether_cascade.rrd"
-    build_recording(
-        ART,
-        rrd_path=tmp,
-        iim_source=iim_source,
-        predict_source=predict_source,
-        year_range=(year_from, year_to),
-    )
-    return FileResponse(tmp, media_type="application/octet-stream", filename="aether_cascade.rrd")
+
+_VIEWER_HTML = """<!doctype html>
+<html><head><meta charset="utf-8"><title>Aether · 3D cascade viewer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#080c12;overflow:hidden}#app{position:absolute;inset:0}</style>
+</head><body><div id="app"></div>
+<script type="module">
+import { WebViewer } from "./rerun-web-viewer/index.js";
+const viewer = new WebViewer();
+await viewer.start(new URL("RRD_URL", location.href).href, document.getElementById("app"),
+                   { width: "100vw", height: "100vh", hideWelcomeScreen: true });
+</script></body></html>"""
+
+
+@app.get("/viewer", response_class=HTMLResponse)
+def viewer(
+    iim_source: Optional[str] = None,
+    predict_source: Optional[str] = None,
+    year_from: Optional[int] = None,
+    year_to: Optional[int] = None,
+):
+    if not (WEB_VIEWER_DIR and Path(WEB_VIEWER_DIR).is_dir()):
+        raise HTTPException(503, "web viewer assets not installed; download /viz/cascade.rrd and open it with `rerun`")
+    q = {k: v for k, v in dict(iim_source=iim_source, predict_source=predict_source, year_from=year_from, year_to=year_to).items() if v is not None}
+    return _VIEWER_HTML.replace("RRD_URL", "./viz/cascade.rrd" + ("?" + urlencode(q) if q else ""))
+
+
+@app.get("/", response_class=HTMLResponse)
+def index():
+    m = models()
+    t = m.tgnn.metrics.get("test", {})
+    src = m.manifest.get("source")
+    warn = "<p class=w>⚠️ Demo bundle trained on <b>synthetic</b> data — predictions are meaningless.</p>" if src == "synthetic" else ""
+    return f"""<!doctype html><html><head><meta charset="utf-8"><title>Aether</title>
+<style>body{{font:16px/1.5 system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;color:#1b2228}}
+a{{color:#1565c0}}code{{background:#eef2f5;padding:1px 5px;border-radius:4px}}.w{{background:#fff4e5;padding:8px 12px;border-radius:6px}}</style></head><body>
+<h1>Aether — disaster cascade models</h1>{warn}
+<p>{len(m.events):,} GDIS events · {len(m.pairs):,} cascade links · TGNN test ROC-AUC {t.get("roc_auc", "n/a")}</p>
+<ul>
+<li><a href="./viewer"><b>3D cascade viewer</b></a> (Rerun): globe + space-time cube; switch the timeline to <code>iim_step</code> for the IIM spread</li>
+<li><a href="./docs">API docs</a>: <code>/cascade/score</code>, <code>/cascade/predict</code>, <code>/iim/simulate</code>, <code>/fire/alert</code></li>
+<li><a href="./viz/cascade.rrd">Download the recording</a> (<code>rerun aether_cascade.rrd</code>)</li>
+<li><a href="./health">Health &amp; model metrics</a></li>
+</ul></body></html>"""

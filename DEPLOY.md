@@ -38,8 +38,11 @@ This writes `artifacts/{graph,tgnn,iim,fire}/` and `artifacts/manifest.json`, wh
 docker compose up --build
 ```
 
+- Landing page: http://localhost:8000/
+- 3D viewer (Rerun web viewer, bundled in the image): http://localhost:8000/viewer
 - API and Swagger UI: http://localhost:8000/docs
-- 3D viewer: http://localhost:9090/?url=rerun%2Bhttp%3A%2F%2Flocalhost%3A9876%2Fproxy
+
+The container listens on `$PORT` (default 8000). `scripts/deploy_hf_space.py` pushes the image to a Hugging Face Docker Space; note that Docker Spaces need a Hugging Face PRO subscription.
 
 Without Docker:
 

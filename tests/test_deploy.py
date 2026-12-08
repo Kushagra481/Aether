@@ -160,3 +160,25 @@ def test_export_from_notebook_objects(tmp_path):
     m = Models(tmp_path)
     prob = m.tgnn.score([nodes[0]], [nodes[1]], ["CausalRelation"])
     assert prob.shape == (1,) and m.fire is None
+
+
+def test_landing_and_viewer_routes(artifacts, monkeypatch, tmp_path):
+    (tmp_path / "wv").mkdir()
+    (tmp_path / "wv" / "index.js").write_text("export class WebViewer {}")
+    monkeypatch.setenv("AETHER_ARTIFACTS", str(artifacts))
+    monkeypatch.setenv("AETHER_WEB_VIEWER_DIR", str(tmp_path / "wv"))
+    monkeypatch.setenv("AETHER_RRD_CACHE", str(tmp_path / "cache"))
+    import aether_deploy.service as svc
+
+    importlib.reload(svc)
+    from fastapi.testclient import TestClient
+
+    c = TestClient(svc.app)
+    assert "synthetic" in c.get("/").text
+    v = c.get("/viewer", params={"year_from": 1990})
+    assert v.status_code == 200 and "./viz/cascade.rrd?year_from=1990" in v.text
+    assert c.get("/rerun-web-viewer/index.js").status_code == 200
+    a = c.get("/viz/cascade.rrd").content
+    assert c.get("/viz/cascade.rrd").content == a  # served from cache
+    assert len(list((tmp_path / "cache").glob("*.rrd"))) == 1
+    assert c.get("/viz/cascade.rrd", params={"iim_source": "nope"}).status_code == 404
